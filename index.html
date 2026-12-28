@@ -1075,7 +1075,7 @@
 </div>
 
 <script>
-const APP_VERSION = '2026-12-04.1';
+const APP_VERSION = '2026-12-25.1';
 const STORAGE_KEY = 'laliga_2627_album_v5';
 
 /* Orden exacto de equipos indicado por el usuario */
@@ -1103,7 +1103,7 @@ const TEAM_COLORS = {
 };
 const DEFAULT_TEAMS = Object.keys(TEAM_COLORS);
 
-/* number|name|role|tag  (tag: "2" -> "2ª ed.", texto libre -> se muestra tal cual, BIS en el número -> siempre "COLOCA") */
+/* number|name|role|tag|idKey  (idKey opcional: mantiene el id antiguo si cambia el número, para no perder lo pegado; tag: "2" -> "2ª ed.", texto libre -> se muestra tal cual, BIS en el número -> siempre "COLOCA") */
 const TEAMS_RAW = {
 "Deportivo Alavés": `
 1|Escudo
@@ -1771,9 +1771,9 @@ UF63|GABRIEL JESUS|delantero|4ª ed.
 UF64|ELLIOTT|medio|4ª ed.
 UF65|DANI CEBALLOS|medio|4ª ed.
 UF66|JONATHAN DAVID|delantero|4ª ed.
-UF67|RODRI (Barcelona)|medio|Top fichaje
-UF68|CUCURELLA (Real Madrid)|defensa|Top fichaje
-UF69|KANG-IN LEE (Atlético de Madrid)|medio|Top fichaje`},
+67|CUCURELLA (Real Madrid)|defensa|Top fichaje|UF67
+68|KANG-IN LEE (Atlético de Madrid)|medio|Top fichaje|UF68
+69|RODRI (Barcelona)|medio|Top fichaje|UF69`},
 { name:"Chicles", crest:"escudos/chicles.png", color:"#E85D9E", raw:`
 1|Escudo (D. Alavés)
 2|Boyé (D. Alavés)|Masterclass
@@ -1872,11 +1872,12 @@ function parseRaw(raw){
     const name = (parts[1]||'').trim();
     const role = (parts[2]||'').trim();
     const rawTag = (parts[3]||'').trim();
+    const idKey = (parts[4]||'').trim();
     let tag = '';
     if(number.includes('BIS')) tag = 'COLOCA';
     else if(rawTag === '2') tag = '2ª ed.';
     else if(rawTag) tag = rawTag;
-    return { number, name: buildBaseName(name, role), tag };
+    return { number, idKey, name: buildBaseName(name, role), tag };
   });
 }
 
@@ -1927,7 +1928,7 @@ const CREST_SLUGS = {
 function stickersFor(sectionId, raw){
   const used = new Set();
   const stickers = parseRaw(raw).map(s => ({
-    id: makeId(sectionId, s.number, used), number: s.number, name: s.name, tag: s.tag, obtained:false, dupes:0
+    id: makeId(sectionId, s.idKey || s.number, used), number: s.number, name: s.name, tag: s.tag, obtained:false, dupes:0
   }));
   markDuplicates(stickers);
   return stickers;
@@ -2106,7 +2107,7 @@ function mergeWithFresh(existingData){
         dupes = restoredDupes()[freshSt.id] || 0;
         if(dupes) changed = true;
       }
-      if(o.id !== freshSt.id || o.name !== freshSt.name || (o.tag || '') !== (freshSt.tag || '')) changed = true;
+      if(o.id !== freshSt.id || String(o.number) !== String(freshSt.number) || o.name !== freshSt.name || (o.tag || '') !== (freshSt.tag || '')) changed = true;
       return { ...freshSt, obtained, dupes };
     });
   });
@@ -2605,7 +2606,7 @@ function tagClass(tag){
    (p. ej. el Nº1 normal junto a su K1 Kromix, o Lamine Yamal en Bronce/Plata/Oro),
    conservando el orden general para el resto de cromos. */
 function groupBySlot(stickers){
-  // Los Top fichajes (UF67-69) repiten jugador de otro fichaje pero van aparte, al final.
+  // Los Top fichajes (67-69) repiten jugador de otro fichaje pero van aparte, al final.
   const slotKey = x => x.name.toLowerCase() + (x.tag === 'Top fichaje' ? '|top' : '');
   const seen = new Set();
   const ordered = [];
